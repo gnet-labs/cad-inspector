@@ -62,7 +62,8 @@ docker compose up -d
 
 ### Windows (no command line)
 
-Your friend on Windows doesn't need to touch a terminal:
+On Windows you don't need to touch a terminal — see the step-by-step
+[Windows Install Guide](WINDOWS-INSTALL.md), or in short:
 
 1. Install **[Docker Desktop for Windows](https://www.docker.com/products/docker-desktop/)** and start it
    (it sets up WSL2 automatically).
