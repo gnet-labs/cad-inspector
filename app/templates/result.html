@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="card">
+  <div class="row" style="justify-content:space-between">
+    <div class="row">
+      <strong>{{ rec.filename }}</strong> <span class="pill">{{ rec.ext }}</span>
+      {% if rec.status == 'error' %}<span class="badge error">ERROR</span>
+      {% elif rec.is_open %}<span class="badge open">{{ report.counts.values()|sum }} open entit{{ 'y' if (report.counts.values()|sum)==1 else 'ies' }}</span>
+      {% else %}<span class="badge closed">CLOSED ✓</span>{% endif %}
+    </div>
+    <a href="/" class="muted">← back</a>
+  </div>
+</div>
+
+{% if rec.status == 'error' %}
+<div class="card">
+  <h3 style="margin-top:0;color:var(--red)">Processing failed</h3>
+  <pre>{{ rec.error }}</pre>
+</div>
+{% else %}
+
+<div class="card grid2">
+  <div>
+    <img class="render" src="/file/{{ rec.id }}/annotated" alt="annotated drawing">
+  </div>
+  <div>
+    <h3 style="margin-top:0">Summary</h3>
+    <table>
+      <tr><th>Verdict</th><td>{{ report.verdict }}</td></tr>
+      <tr><th>Entities analysed</th><td>{{ report.entity_count }}</td></tr>
+      <tr><th>Tolerance</th><td>{{ '%.4f'|format(report.tolerance) }} units</td></tr>
+      <tr><th>Gaps in loop</th><td>{{ report.counts.gap }}</td></tr>
+      <tr><th>Dangling endpoints</th><td>{{ report.counts.dangling }}</td></tr>
+      <tr><th>Unclosed polylines</th><td>{{ report.counts.unclosed_polyline }}</td></tr>
+      <tr><th>Self-intersections</th><td>{{ report.counts.self_intersection }}</td></tr>
+    </table>
+
+    <div style="margin-top:16px" class="row">
+      <a class="btn" href="/file/{{ rec.id }}/cleaned">Download cleaned DXF</a>
+      <a class="btn secondary" href="/file/{{ rec.id }}/report">Download JSON</a>
+    </div>
+    {% if report.cleaned and not report.cleaned.error %}
+    <p class="muted" style="font-size:12px;margin-top:8px">
+      Cleaned DXF: {{ report.cleaned.bridges_added }} gap(s) bridged,
+      {{ report.cleaned.polylines_closed }} polyline(s) closed
+      (within {{ '%.4g'|format(report.cleaned.close_tolerance) }}).
+    </p>
+    {% endif %}
+
+    <form action="/reanalyze/{{ rec.id }}" method="post" style="margin-top:16px">
+      <label>Re-run with tolerance <span class="tolval" id="tolval">{{ '%.4f'|format(report.tolerance) }}</span></label>
+      <input type="range" name="tolerance" min="0.0001" max="1" step="0.0001"
+             value="{{ report.tolerance }}"
+             oninput="document.getElementById('tolval').textContent=parseFloat(this.value).toFixed(4)">
+      <button type="submit" style="margin-top:8px">Re-analyse</button>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <h3 style="margin-top:0">Findings <span class="muted">({{ report.findings|length }})</span></h3>
+  {% if report.findings %}
+  <table>
+    <thead><tr><th>#</th><th>Type</th><th>Layer</th><th>Location (x, y)</th><th>Gap size</th><th>Detail</th></tr></thead>
+    <tbody>
+      {% for f in report.findings %}
+      <tr>
+        <td>{{ loop.index }}</td>
+        <td><span class="pill">{{ f.type }}</span></td>
+        <td>{{ f.layer }}</td>
+        <td class="muted">{{ '%.3f'|format(f.x) }}, {{ '%.3f'|format(f.y) }}</td>
+        <td class="muted">{{ '%.4g'|format(f.gap_size) if f.gap_size is not none else '—' }}</td>
+        <td class="muted">{{ f.detail }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">No open entities found at this tolerance.</p>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="card">
+  <form action="/analyze" method="post" enctype="multipart/form-data">
+    <label>CAD file (.dxf or .dwg)</label>
+    <input type="file" name="file" accept=".dxf,.dwg" required>
+    <div style="margin:16px 0 6px">
+      <label>Connection tolerance — how close two endpoints must be to count as joined
+        <span class="tolval" id="tolval">{{ '%.4f'|format(default_tol) }}</span> units</label>
+      <input type="range" name="tolerance" id="tol" min="0.0001" max="1" step="0.0001"
+             value="{{ default_tol }}" oninput="document.getElementById('tolval').textContent=parseFloat(this.value).toFixed(4)">
+      <div class="muted" style="font-size:12px">Smaller = stricter. Default 0.01. Gaps larger than this are flagged as open.</div>
+    </div>
+    <button type="submit">Inspect</button>
+  </form>
+</div>
+
+<div class="card">
+  <h3 style="margin-top:0">Past uploads</h3>
+  {% if history %}
+  <table>
+    <thead><tr><th>File</th><th>When</th><th>Result</th><th>Findings</th><th>Tol</th><th></th></tr></thead>
+    <tbody>
+      {% for h in history %}
+      <tr>
+        <td><a href="/result/{{ h.id }}">{{ h.filename }}</a> <span class="pill">{{ h.ext }}</span></td>
+        <td class="muted">{{ h.created_at|int }}</td>
+        <td>
+          {% if h.status == 'error' %}<span class="badge error">ERROR</span>
+          {% elif h.is_open %}<span class="badge open">OPEN</span>
+          {% else %}<span class="badge closed">CLOSED ✓</span>{% endif %}
+        </td>
+        <td>{{ h.findings if h.findings is not none else '—' }}</td>
+        <td class="muted">{{ '%.4f'|format(h.tolerance) }}</td>
+        <td>
+          <form action="/delete/{{ h.id }}" method="post" onsubmit="return confirm('Delete this upload?')" style="display:inline">
+            <button class="secondary" style="padding:4px 10px;font-size:12px">Delete</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">No uploads yet.</p>
+  {% endif %}
+</div>
+
+<script>
+  // make the relative timestamps human
+  document.querySelectorAll('td.muted').forEach(td => {
+    const n = Number(td.textContent.trim());
+    if (n > 1000000000 && n < 2000000000) td.textContent = new Date(n*1000).toLocaleString();
+  });
+</script>
+{% endblock %}

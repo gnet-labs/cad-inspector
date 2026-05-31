@@ -1,0 +1,20 @@
+# Runtime data (uploads, SQLite history)
+data/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# ODA temp / conversions
+**/_conv/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/

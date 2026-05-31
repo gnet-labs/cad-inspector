@@ -1,0 +1,5 @@
+data/
+testfiles/
+__pycache__/
+*.pyc
+.git/

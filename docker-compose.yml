@@ -1,0 +1,12 @@
+services:
+  cad-inspector:
+    build: .
+    container_name: cad-inspector
+    image: cad-inspector:latest
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/data
+    environment:
+      - CAD_DATA_DIR=/data
