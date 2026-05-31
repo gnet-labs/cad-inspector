@@ -50,19 +50,41 @@ only one entity is an open end.
 
 ## Quickstart
 
+All you need is [Docker](https://www.docker.com/products/docker-desktop/). The
+image is prebuilt — there's nothing to compile.
+
 ```bash
-git clone https://github.com/gnet-labs/cad-inspector.git
-cd cad-inspector
-docker compose up -d --build
+mkdir cad-inspector && cd cad-inspector
+curl -O https://raw.githubusercontent.com/gnet-labs/cad-inspector/main/docker-compose.yml
+docker compose up -d
 # open http://localhost:8000
 ```
 
-The first build downloads the ODA File Converter (~56 MB) and Python deps, so it
-takes a few minutes. After that, drop a `.dxf` or `.dwg` on the upload page.
+### Windows (no command line)
+
+Your friend on Windows doesn't need to touch a terminal:
+
+1. Install **[Docker Desktop for Windows](https://www.docker.com/products/docker-desktop/)** and start it
+   (it sets up WSL2 automatically).
+2. On this repo's page, click the green **Code ▾ → Download ZIP**, and extract it.
+3. Double-click **`start.bat`**. It pulls the image, starts the app, and opens
+   `http://localhost:8000` in your browser. Use **`stop.bat`** to stop it.
+
+The first launch pulls the image (~1–2 min). The first time you upload a **DWG**,
+the container downloads the ODA File Converter once (~56 MB) — see
+[ODA note](#oda-file-converter). DXF files need no download.
 
 A sample file is included at [`testfiles/baseplate.dwg`](testfiles/baseplate.dwg)
 — a plate with four edge tabs whose walls meet the outline at T-junctions,
 leaving eight open endpoints. It's a good first upload.
+
+### Build from source (development)
+
+```bash
+git clone https://github.com/gnet-labs/cad-inspector.git
+cd cad-inspector
+docker compose -f docker-compose.build.yml up -d --build
+```
 
 ## Outputs
 
@@ -86,11 +108,13 @@ The connection tolerance is per-request (UI slider), not an env var.
 ## ODA File Converter
 
 DWG is a proprietary binary format. CAD Inspector converts it with the **ODA File
-Converter**, a free tool from the Open Design Alliance. The `Dockerfile`
-**downloads** it at build time (it does not redistribute the binary); by building
-the image you are accepting the
+Converter**, a free tool from the Open Design Alliance. To respect ODA's licence,
+the binary is **not** bundled in the published image. Instead, the container
+**downloads it from ODA on first use** (cached in the `data/` volume afterward) —
+your machine fetches it directly, so nothing is redistributed. By running a DWG
+conversion you are accepting the
 [ODA licence terms](https://www.opendesign.com/guestfiles/oda_file_converter).
-If you only ever feed it DXF, the converter is never invoked.
+If you only ever feed it DXF, the converter is never downloaded or invoked.
 
 ## Security note
 

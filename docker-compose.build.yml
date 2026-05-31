@@ -1,0 +1,13 @@
+# Build from source (for development). Produces a local image instead of
+# pulling from the registry.
+#   docker compose -f docker-compose.build.yml up -d --build
+services:
+  cad-inspector:
+    build: .
+    image: cad-inspector:local
+    container_name: cad-inspector
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/data

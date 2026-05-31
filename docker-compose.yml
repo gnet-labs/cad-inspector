@@ -1,12 +1,15 @@
+# Pull-and-run: uses the prebuilt image from GitHub Container Registry.
+# Nothing to build. `docker compose up -d` (or start.bat on Windows) and open
+# http://localhost:8000.
+#
+# To build from source instead (for development), use:
+#   docker compose -f docker-compose.build.yml up -d --build
 services:
   cad-inspector:
-    build: .
+    image: ghcr.io/gnet-labs/cad-inspector:latest
     container_name: cad-inspector
-    image: cad-inspector:latest
     restart: unless-stopped
     ports:
       - "8000:8000"
     volumes:
       - ./data:/data
-    environment:
-      - CAD_DATA_DIR=/data

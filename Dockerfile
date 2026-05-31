@@ -1,7 +1,13 @@
 FROM python:3.12-slim
 
+LABEL org.opencontainers.image.source="https://github.com/gnet-labs/cad-inspector"
+LABEL org.opencontainers.image.description="Find open entities (gaps, dangling ends, unclosed polylines, self-intersections) in DXF/DWG files"
+LABEL org.opencontainers.image.licenses="MIT"
+
 # ---- System deps: Qt6 runtime for ODA File Converter, xvfb for headless GUI ----
 # ODA File Converter is a Qt GUI app; it must run under a virtual X server.
+# Note: ODA itself is NOT installed at build time — it is fetched on first run
+# by entrypoint.sh so we never redistribute the proprietary binary in this image.
 RUN apt-get update && apt-get install -y --no-install-recommends \
         curl ca-certificates \
         xvfb xauth \
@@ -12,15 +18,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         fonts-dejavu-core \
     && rm -rf /var/lib/apt/lists/*
 
-# ---- ODA File Converter (proprietary, EULA accepted by operator) ----
-# v27.1 QT6 Linux x64 .deb. URL verified resolving 2026-05-30.
-ARG ODA_DEB=ODAFileConverter_QT6_lnxX64_8.3dll_27.1.deb
-RUN curl -fSL "https://www.opendesign.com/guestfiles/get?filename=${ODA_DEB}" -o /tmp/oda.deb \
-    && (dpkg -i /tmp/oda.deb || apt-get update && apt-get install -y -f --no-install-recommends) \
-    && rm -f /tmp/oda.deb \
-    && rm -rf /var/lib/apt/lists/* \
-    && ln -sf "$(find /usr/bin /opt -iname 'ODAFileConverter' -type f 2>/dev/null | head -1)" /usr/local/bin/ODAFileConverter
-
 # ---- Python deps ----
 WORKDIR /srv
 COPY requirements.txt .
@@ -28,9 +25,12 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app ./app
 
+# ODA File Converter is downloaded on first DWG upload (see app/converter.py),
+# never bundled into this image.
 ENV CAD_DATA_DIR=/data \
     MPLBACKEND=Agg \
-    PYTHONUNBUFFERED=1
+    PYTHONUNBUFFERED=1 \
+    ODA_DEB=ODAFileConverter_QT6_lnxX64_8.3dll_27.1.deb
 EXPOSE 8000
 VOLUME ["/data"]
 
